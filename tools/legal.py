@@ -62,7 +62,7 @@ GAMES = [
         currency="coins", items="coins, crystals, lives, boosters, paint jobs and Season Pass rewards",
         analytics=True, ads="att", revenuecat=False, icloud=True, notifications=None,
         age_gate=False, photos=False, share=False, meta=True, privacy_choices=True,
-        board=True, updated="20 November 2026",
+        board=True, backup=True, updated="20 November 2026", privacy_updated="29 November 2026",
     ),
 ]
 
@@ -110,7 +110,7 @@ def page(g, kind, sections, glance):
 <main class="wrap"><article class="doc">
 <p class="kicker">{html.escape(g['name'])}</p>
 <h1>{title}</h1>
-<p class="meta"><b>Effective date:</b> {EFFECTIVE} &nbsp;·&nbsp; <b>Last updated:</b> {g.get('updated', EFFECTIVE)}</p>
+<p class="meta"><b>Effective date:</b> {EFFECTIVE} &nbsp;·&nbsp; <b>Last updated:</b> {g.get(kind + '_updated', g.get('updated', EFFECTIVE))}</p>
 <aside class="glance"><h2>At a glance</h2><ul>{glancehtml}</ul></aside>
 <nav class="toc" aria-label="Contents"><h2>Contents</h2><ol>{''.join(toc)}</ol></nav>
 {chr(10).join(body)}
@@ -143,6 +143,7 @@ def privacy(g):
     n = g["name"]
     ads, analytics, rc, icloud, meta = g["ads"], g["analytics"], g["revenuecat"], g["icloud"], g["meta"]
     board = g.get("board", False)
+    backup = g.get("backup", False)   # (Game Center players' progress backup on our server)
     S = []
 
     S.append(("about", "Who we are and what this policy covers", f"""
@@ -155,7 +156,9 @@ services of our partners, which have their own policies (linked in [[sec:partner
 {A(g['terms'], 'Terms of Service')}.</p>
 """ + ("""<p>The Game has <strong>no accounts</strong>: it never asks for your email address, phone number or password. For the weekly
 Last Stand leaderboard, our server keeps a random player id, the name you type (or the default name), the picture you choose,
-your country and your weekly scores; turning off “Show me in rankings” in Settings deletes them.</p>""" if board else """<p>The Game has <strong>no accounts</strong>: it never asks for your name, email address, phone number or password, and we do
+your country and your weekly scores; turning off “Show me in rankings” in Settings deletes them.""" + (""" If you are signed in to
+Game Center on your device, the Game also keeps a backup copy of your progress on our server, linked to your Game Center
+player ID. The Game never asks you to sign in to Game Center; without it, everything works as before.""" if backup else "") + "</p>" if board else """<p>The Game has <strong>no accounts</strong>: it never asks for your name, email address, phone number or password, and we do
 not run servers that store information about you.</p>""")))
 
     # --- what is collected
@@ -167,8 +170,14 @@ not run servers that store information about you.</p>""")))
         "messenger": "Your levels and stars, coins, lives, boosters, medals, paint jobs, Season Pass progress, settings, a record of each purchase so it is never given twice, and a short history of the levels you played (result and time), kept for the game itself.",
     }[g["key"]]
     rows.append(["Game progress and settings", stored + (" Saved on your device and, if you are signed in to iCloud, in your own iCloud account (Apple’s key-value storage)." if icloud else " Saved on your device only."),
+                 "To save your game, bring it back after a reinstall or on a new device, and keep it in step on your devices." if backup else
                  "To save your game" + (", bring it back after a reinstall and keep it in step on your devices" if icloud else "") + ".",
+                 "Apple (your iCloud account). If you are signed in to Game Center, also our server on Microsoft Azure (United States), as a backup linked to your Game Center player ID." if backup else
                  "Nobody: it stays on your device" + (" and in your iCloud account (Apple)" if icloud else "") + ". We never receive it."])
+    if backup:
+        rows.append(["Game Center player ID", "The player ID Game Center gives the Game for your Game Center account (its “team player ID”), and Apple’s signature proving the request comes from that player. Never your Game Center nickname, friends, email or Apple Account.",
+                     "To keep your progress backup yours alone: only a request signed by Game Center for your player ID can read or replace it.",
+                     "Our server on Microsoft Azure (United States). Apple’s Game Center checks the sign-in."])
     if analytics:
         what = {
             "aha": "Events such as “puzzle started”, “puzzle solved” (time taken, mistakes, hints used, stars), “puzzle left”, your “Did you enjoy it?” vote, shop and video use, purchases made, shares, the age range you chose and what a watched video earned.",
@@ -219,7 +228,8 @@ The Game then sends no statistics, never starts the video ad service and shows n
     S.append(("collect", "Information we collect", collect))
 
     # --- uses
-    uses = ["To run the Game and save your progress" + (" (including across your devices through iCloud)" if icloud else "") + ".",
+    uses = ["To run the Game and save your progress (including across your devices through iCloud and, if you are signed in to Game Center, our backup), and to bring it back on a new device." if backup else
+            "To run the Game and save your progress" + (" (including across your devices through iCloud)" if icloud else "") + ".",
             "To deliver in-app purchases, prevent them from being given twice and restore them where possible."]
     if ads:
         uses.append("To offer optional rewarded videos, and give you the reward when you watch one.")
@@ -245,7 +255,7 @@ The Game then sends no statistics, never starts the video ad service and shows n
               ul([f"<strong>{a}</strong>: {b}" for a, b in bases])))
 
     # --- partners
-    prow = [["Apple Inc.", "App Store, In-App Purchase" + (", iCloud key-value storage" if icloud else ""), "Downloads, payments and refunds" + ("; keeps your save in your own iCloud account" if icloud else ""), APPLE_PRIVACY]]
+    prow = [["Apple Inc.", "App Store, In-App Purchase" + (", iCloud key-value storage" if icloud else "") + (", Game Center" if backup else ""), "Downloads, payments and refunds" + ("; keeps your save in your own iCloud account" if icloud else "") + ("; Game Center sign-in" if backup else ""), APPLE_PRIVACY]]
     if ads:
         prow.append(["Google AdMob (Google LLC; Google Ireland Ltd. in the EEA and UK)", "Rewarded video ads and the consent form", "Showing, measuring and paying for the videos you choose to watch", f"{GOOGLE_PRIVACY}; {GOOGLE_PARTNERS}"])
     if analytics:
@@ -253,7 +263,8 @@ The Game then sends no statistics, never starts the video ad service and shows n
     if meta:
         prow.append(["Meta Platforms, Inc. (Meta Platforms Ireland Ltd. in the EEA and UK)", "Facebook SDK, app events only", "Measuring our ads on Facebook and Instagram", META_PRIVACY])
     if board:
-        prow.append(["Microsoft Azure (Microsoft Corporation)", "Hosting of our leaderboard server (United States)", "Keeping the weekly Last Stand rankings", MICROSOFT_PRIVACY])
+        prow.append(["Microsoft Azure (Microsoft Corporation)", "Hosting of our leaderboard server and the progress backup (United States)" if backup else "Hosting of our leaderboard server (United States)",
+                     "Keeping the weekly Last Stand rankings and Game Center players’ progress backups" if backup else "Keeping the weekly Last Stand rankings", MICROSOFT_PRIVACY])
     if rc:
         prow.append(["RevenueCat, Inc.", "Purchase records", "Checking and restoring purchases", REVENUECAT_PRIVACY])
     S.append(("partners", "Third-party services", "<p>The Game uses these services. Each processes information as described in its own policy:</p>" +
@@ -311,7 +322,8 @@ Measurement). Meta acts as an independent controller for some of this informatio
     S.append(("transfers", "International data transfers", """<p>Our partners may process information in the United States and other countries whose data protection laws differ from those
 where you live. When information from the EEA, the UK or Switzerland is transferred, they rely on recognised safeguards such
 as the European Commission’s Standard Contractual Clauses or the EU–U.S. Data Privacy Framework and its UK and Swiss extensions.</p>"""))
-    ret = [["Progress and settings", "On your device until you delete the Game" + (" or choose “Start over”" if g["key"] == "aha" else "") + "." + (" The copy in your iCloud account stays there, under Apple’s control and yours, until removed through your iCloud settings." if icloud else "")]]
+    ret = [["Progress and settings", "On your device until you delete the Game" + (" or choose “Start over”" if g["key"] == "aha" else "") + "." + (" The copy in your iCloud account stays there, under Apple’s control and yours, until removed through your iCloud settings." if icloud else "")
+            + (" The backup on our server (Game Center players only): your latest save and the two before it, until you ask us to delete it." if backup else "")]]
     if g["photos"]:
         ret.append(["Your photos", "On your device until you remove the photo puzzle or delete the Game."])
     if analytics:
@@ -326,7 +338,8 @@ as the European Commission’s Standard Contractual Clauses or the EU–U.S. Dat
     ret.append(["Your emails to us", "Until your question is resolved, and normally deleted within 12 months."])
     S.append(("retention", "Data retention", "<p>We keep information only as long as needed for the purposes above:</p>" + table(["Information", "How long"], ret)))
     S.append(("security", "Security", """<p>Information sent between the Game""" + (", our leaderboard server" if board else "") + """ and our partners travels over encrypted connections (HTTPS). Because the Game has no accounts
-and """ + ("our server holds only the leaderboard’s data" if board else "we run no servers holding your data") + """, there is very little about you that could be exposed. Still, no method of transmission
+and """ + ("our server holds only the leaderboard’s data and, for Game Center players, a backup of their game progress (read or replaced only with Game Center’s signed proof of the player)" if backup else
+           "our server holds only the leaderboard’s data" if board else "we run no servers holding your data") + """, there is very little about you that could be exposed. Still, no method of transmission
 or storage is completely secure, and we cannot guarantee absolute security.</p>"""))
 
     # --- rights
@@ -344,6 +357,8 @@ or storage is completely secure, and we cannot guarantee absolute security.</p>"
         choices.append("Allow or remove camera and photo access in iOS Settings → Privacy &amp; Security.")
     if board:
         choices.append("Turn off “Show me in rankings” in Settings to delete your name, picture, country and scores from our leaderboard server.")
+    if backup:
+        choices.append(f"To delete your progress backup from our server, email {A('mailto:' + EMAIL, EMAIL)} from the Game’s Settings (Contact us), or sign out of Game Center before playing to stop new backups.")
     choices.append("Delete the Game to remove everything it stored on your device.")
     S.append(("rights", "Your choices and rights", "<h3>Choices in the Game and on your device</h3>" + ul(choices) + f"""
 <h3>Your data protection rights</h3>
@@ -362,7 +377,7 @@ We will answer within one month. You also have the right to complain to your loc
             "Privacy &amp; Security → Tracking, and we do not knowingly allow it for players under 16."
             if ads == "att" else
             "We do not sell personal information, and we do not share it for cross-context behavioural advertising or use it for targeted advertising.")
-    cats = ["identifiers (a random app-installation identifier, IP address" + (", and the advertising identifier if you allow tracking" if ads == "att" else "") + ")",
+    cats = ["identifiers (a random app-installation identifier, " + ("your Game Center player ID if you are signed in, " if backup else "") + "IP address" + (", and the advertising identifier if you allow tracking" if ads == "att" else "") + ")",
             "commercial information (records of in-app purchases)"]
     if analytics or ads or meta:
         act = [x for x, on in (("gameplay events", analytics), ("interactions with videos", ads), ("app opens and purchases reported to Meta", meta)) if on]
@@ -392,7 +407,8 @@ before it takes effect and, where the law requires it, ask for your consent.</p>
     S.append(("contact", "Contact us", "<p>For questions about this policy or your information, contact the developer of the Game (the data controller):</p>" + CONTACT))
 
     glance = ["No account, no email: the Game never asks who you are (the weekly leaderboard keeps only a commander name, a picture, your country and your scores)." if g.get("board") else "No account, no name, no email: the Game never asks who you are."]
-    glance.append("Your progress is saved on your device" + (" and in your own iCloud account" if icloud else "") + "; we never receive it.")
+    glance.append("Your progress is saved on your device and in your own iCloud account. If you are signed in to Game Center, a backup copy is also kept on our server, linked to your Game Center player ID, so you can get it back on a new device." if backup else
+                  "Your progress is saved on your device" + (" and in your own iCloud account" if icloud else "") + "; we never receive it.")
     if analytics:
         glance.append("Anonymous gameplay statistics (Google Firebase, without the advertising identifier) help us improve the levels.")
     else:
