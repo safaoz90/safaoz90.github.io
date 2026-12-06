@@ -62,7 +62,7 @@ GAMES = [
         currency="coins", items="coins, crystals, lives, boosters, paint jobs and Season Pass rewards",
         analytics=True, ads="att", revenuecat=False, icloud=True, notifications=None,
         age_gate=False, photos=False, share=False, meta=True, privacy_choices=True,
-        board=True, backup=True, updated="20 November 2026", privacy_updated="29 November 2026",
+        board=True, backup=True, friends=True, updated="20 November 2026", privacy_updated="6 December 2026",
     ),
 ]
 
@@ -144,6 +144,7 @@ def privacy(g):
     ads, analytics, rc, icloud, meta = g["ads"], g["analytics"], g["revenuecat"], g["icloud"], g["meta"]
     board = g.get("board", False)
     backup = g.get("backup", False)   # (Game Center players' progress backup on our server)
+    friends = g.get("friends", False)   # (the leaderboard's Friends tab: who is friends with whom, Game Center friends if allowed)
     S = []
 
     S.append(("about", "Who we are and what this policy covers", f"""
@@ -175,7 +176,7 @@ not run servers that store information about you.</p>""")))
                  "Apple (your iCloud account). If you are signed in to Game Center, also our server on Microsoft Azure (United States), as a backup linked to your Game Center player ID." if backup else
                  "Nobody: it stays on your device" + (" and in your iCloud account (Apple)" if icloud else "") + ". We never receive it."])
     if backup:
-        rows.append(["Game Center player ID", "The player ID Game Center gives the Game for your Game Center account (its “team player ID”), and Apple’s signature proving the request comes from that player. Never your Game Center nickname, friends, email or Apple Account.",
+        rows.append(["Game Center player ID", "The player ID Game Center gives the Game for your Game Center account (its “team player ID”), and Apple’s signature proving the request comes from that player. Never your Game Center nickname, email or Apple Account" + ("; your Game Center friends only if you allow it (see Friends below)." if friends else ", or your friends.") ,
                      "To keep your progress backup yours alone: only a request signed by Game Center for your player ID can read or replace it.",
                      "Our server on Microsoft Azure (United States). Apple’s Game Center checks the sign-in."])
     if analytics:
@@ -191,6 +192,9 @@ not run servers that store information about you.</p>""")))
     if board:
         rows.append(["Weekly leaderboard (Last Stand)", "A random player id, the commander name you type (or the default: your Game Center name or a call sign), the picture you choose, your country (from your device’s Region setting), your weekly scores and run numbers (waves, play time, app version), and names other players report.",
                      "To show the weekly rankings and titles, and to review reported names.", "Microsoft Azure, our hosting provider (United States)."])
+    if friends:
+        rows.append(["Friends", "Which players you are friends with and the friend requests waiting, kept by the players’ random ids. Only if you tap “Show my Game Center friends” and allow it when Apple asks: the Game Center player IDs of your Game Center friends, used to find the ones who also play. Never names, contacts or messages; the Game has no chat.",
+                     "To show you and your friends on the leaderboard’s Friends tab.", "Microsoft Azure, our hosting provider (United States). A friend sees only what the rankings already show: your commander name, picture, country, scores and level."])
     if ads:
         idfa = (" If you allow tracking (see [[sec:ads]]), also your device’s advertising identifier (IDFA)." if ads == "att" else "")
         rows.append(["Advertising data", "Only when a rewarded video is requested or shown: device and network information (such as device model, iOS version, IP address, language, approximate location derived from the IP address), and how you interacted with the video." + idfa,
@@ -334,6 +338,8 @@ as the European Commission’s Standard Contractual Clauses or the EU–U.S. Dat
         ret.append(["Install and purchase measurement", "Kept by Meta as described in its policy."])
     if board:
         ret.append(["Weekly leaderboard", "Scores for 12 weeks; the player record until 12 months after your last run, or until you turn off “Show me in rankings”."])
+    if friends:
+        ret.append(["Friends", "Until you or your friend removes the friendship, or you turn off “Show me in rankings”; a request nobody answers, 14 days."])
     ret.append(["Purchase records", "Kept by Apple" + (" and RevenueCat" if rc else "") + " under their policies, for as long as needed to restore purchases and meet legal obligations."])
     ret.append(["Your emails to us", "Until your question is resolved, and normally deleted within 12 months."])
     S.append(("retention", "Data retention", "<p>We keep information only as long as needed for the purposes above:</p>" + table(["Information", "How long"], ret)))
